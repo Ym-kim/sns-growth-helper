@@ -1,26 +1,27 @@
 // ─────────────────────────────────────────────────────────────
-// 서버 전용: Claude 구조화 출력 JSON 스키마 + 프롬프트
+// 서버 전용: Gemini 구조화 출력 JSON 스키마 + 프롬프트
 //
 // 변경 의도(Phase 1):
-//   규칙 기반 generators 대신 Claude가 입력값을 반영한 맞춤 전략 리포트를
+//   규칙 기반 generators 대신 Gemini가 입력값을 반영한 맞춤 전략 리포트를
 //   생성하도록, 응답을 프론트의 AppOutput(reportMarkdown 제외)과 동일한
-//   구조로 강제한다. reportMarkdown은 프론트(src/lib/report.ts)에서 채운다.
+//   구조로 강제한다(responseSchema). reportMarkdown은 프론트(src/lib/report.ts)에서 채운다.
 //
 // ⚠️ 이 파일은 src/ 밖에 있어 프론트 번들/타입체크에 포함되지 않으며,
-//    Anthropic API 키도 여기(서버)에서만 사용된다. (프론트 노출 금지)
+//    GEMINI_API_KEY 도 여기(서버)에서만 사용된다. (프론트 노출 금지)
 //
 // ⚠️ AppOutput 타입(src/lib/types.ts)과 1:1로 맞춰야 한다. 타입이 바뀌면
 //    이 스키마도 함께 수정할 것. (검수 체크리스트 항목)
+//
+// 참고: Gemini responseSchema 는 소문자 JSON Schema 부분집합을 쓴다.
+//       (Anthropic 의 additionalProperties:false 강제는 불필요 → 사용 안 함)
 // ─────────────────────────────────────────────────────────────
 
 const strArr = { type: "array", items: { type: "string" } } as const;
 
-// 구조화 출력(strict)은 모든 객체에 additionalProperties:false 와
-// 전체 키 required 가 필요하다.
+// Gemini responseSchema 용 객체 빌더. required 로 키를 명시한다.
 function obj(properties: Record<string, unknown>, required?: string[]) {
   return {
     type: "object",
-    additionalProperties: false,
     properties,
     required: required ?? Object.keys(properties),
   };
